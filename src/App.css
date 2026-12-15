@@ -1,5 +1,10 @@
 .app {
-  max-width: 70%;
-  margin: 0 auto;
+  padding: 0 20px;
   padding-bottom: 50px;
+}
+.app-footer {
+  margin-top: 20px;
+  color: #888;
+  width: 100%;
+  text-align: center;
 }

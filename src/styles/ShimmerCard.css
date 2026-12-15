@@ -1,0 +1,14 @@
+.shimmer-container {
+  width: 70%;
+  margin: 40px auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.shimmerCard {
+  width: 250px;
+  height: 350px;
+  background-color: #efefef;
+  border-radius: 5px;
+}

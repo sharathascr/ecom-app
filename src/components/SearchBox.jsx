@@ -1,19 +1,24 @@
 import "../styles/SearchBox.css";
-import { useSelector, useDispatch } from "react-redux";
-import { setSearchQuery } from "../slices/searchSlice";
+import { IoIosSearch } from "react-icons/io";
+import { RxCross2 } from "react-icons/rx";
 
-function SearchBox() {
-  const searchValue = useSelector((state) => state.search.query);
-  const dispatch = useDispatch();
-
+function SearchBox({ inputVal, handleInputChange }) {
   return (
-    <div className="search-box">
-      <input
-        type="text"
-        placeholder="Search products..."
-        value={searchValue}
-        onChange={(e) => dispatch(setSearchQuery(e.target.value))}
-      />
+    <div className="searchBox-container">
+      <span className="search-box">
+        <input
+          className="search-input-field"
+          value={inputVal}
+          onChange={(e) => handleInputChange(e.target.value)}
+        />
+        <span className="search-icons">
+          {inputVal.length > 0 ? (
+            <RxCross2 onClick={() => handleInputChange("")} />
+          ) : (
+            <IoIosSearch />
+          )}
+        </span>
+      </span>
     </div>
   );
 }

@@ -1,30 +1,59 @@
+import { NavLink } from "react-router-dom";
 import "../styles/AppNavbar.css";
-import { Link } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { setLogout } from "../store/slices/AuthSlice";
 
 function AppNavbar() {
+  const { isLoggedIn } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
+
   return (
-    <nav className="navbar">
-      <div className="nav-container">
-        <h2 className="nav-logo">My App</h2>
-        <ul className="nav-menu">
-          <li className="nav-item">
-            <Link to="/" className="nav-link">
-              Home
-            </Link>
-          </li>
-          <li className="nav-item">
-            <Link to="/login" className="nav-link">
-              Login
-            </Link>
-          </li>
-          <li className="nav-item">
-            <Link to="/signup" className="nav-link">
-              Signup
-            </Link>
-          </li>
-        </ul>
-      </div>
-    </nav>
+    <div className="app-navbar">
+      <nav className="navbar">
+        <div className="app-logo">
+          <h2>My App</h2>
+        </div>
+        <div className="nav-links">
+          <NavLink
+            to="/"
+            className={({ isActive }) => (isActive ? "active" : "")}
+          >
+            Home
+          </NavLink>
+          {!isLoggedIn ? (
+            <>
+              <NavLink
+                to="/signin"
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                Signin
+              </NavLink>
+              <NavLink
+                to="/signup"
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                Signup
+              </NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink
+                to="/cart"
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                Cart
+              </NavLink>
+              <NavLink
+                className="logout-btn"
+                onClick={() => dispatch(setLogout())}
+              >
+                Logout
+              </NavLink>
+            </>
+          )}
+        </div>
+      </nav>
+    </div>
   );
 }
 

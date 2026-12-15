@@ -1,32 +1,23 @@
-import { useNavigate } from "react-router-dom";
 import "../styles/ProductCard.css";
-import { calculateDiscountPrice } from "../utils/calculateDiscountPrice";
-import { Link } from "react-router-dom";
+import calculatePrice from "../utils/calculateDiscountPrice";
+import { useDispatch } from "react-redux";
+import {addProduct} from "../store/slices/cartSlice.js";
+
 
 function ProductCard({ product }) {
-  const discountedPrice = calculateDiscountPrice(
-    product.price,
-    product.discountPercentage,
-  );
-
-
+    const dispatch = useDispatch();
   return (
-    <Link
-      className="product-card"
-     to={`/products/${product.id}`}
-    >
+    <div className="product-card">
       <img src={product.image} alt={product.name} />
       <div className="product-details">
-        <h3 className="product-name">{product.name}</h3>
-        <p>
-          <strong>${discountedPrice.toFixed(2)}</strong>{" "}
-          {product.discountPercentage > 0 && (
-            <span className="original-price">${product.price.toFixed(2)}</span>
-          )}
-        </p>
-        <button className="add-to-cart-button">Add to Cart</button>
+      <h3 className="product-name">{product.name}</h3>
+      <p className="product-description">{product.description}</p>
+      <p className="product-price">{product.discountPercentage>0 ? <><span className="discount-price">${calculatePrice(product.price, product.discountPercentage)}</span><span className="original-price">${product.price.toFixed(2)}</span><span className="discount-percentage">-{product.discountPercentage}%</span></> : <><span className="original-price">${product.price.toFixed(2)}</span></>}</p>
+      <button className="add-to-cart-button" onClick={() => dispatch(addProduct(product))}>
+        Add to Cart
+      </button>
       </div>
-    </Link>
+    </div>
   );
 }
 

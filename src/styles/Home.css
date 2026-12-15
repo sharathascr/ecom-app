@@ -1,6 +1,5 @@
-.home-shell {
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: row;
-  justify-content: center;
+.main-section{
+    display: flex;
+    flex-direction: row;
+    margin: 30px 0;
 }

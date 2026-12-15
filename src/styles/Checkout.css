@@ -1,0 +1,31 @@
+.checkout-container {
+  margin-top: 50px;
+}
+.total-price {
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+.original-total {
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+.total-items {
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+.total-discount {
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+.checkout-container p {
+  display: flex;
+  justify-content: space-between;
+}
+
+.checkout-container p span {
+  margin-left: 30px;
+}

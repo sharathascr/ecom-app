@@ -1,19 +1,9 @@
 import "./App.css";
-import AppRouter from "./AppRouter";
-import { BrowserRouter } from "react-router-dom";
-import AppNavbar from "./components/AppNavbar";
-import Footer from "./components/Footer";
+import { RouterProvider } from "react-router-dom";
+import { router } from "./components/AppRouter";
 
 function App() {
-  return (
-    <BrowserRouter>
-      <div className="app">
-        <AppNavbar />
-        <AppRouter />
-        <Footer />
-      </div>
-    </BrowserRouter>
-  );
+  return <RouterProvider router={router} />;
 }
 
 export default App;

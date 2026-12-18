@@ -17,7 +17,7 @@ function calculateTotals(items) {
 async function formatCart(userId) {
   const cart = await Cart.findOne({ user: userId }).populate("items.product");
   const items = (cart?.items || [])
-    .filter((item) => item.product && item.product.active)
+    .filter((item) => item.product && item.product.active !== false)
     .map((item) => {
       const originalLineTotal = Number((item.product.price * item.quantity).toFixed(2));
       const lineTotal = Number(

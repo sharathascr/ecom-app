@@ -9,6 +9,7 @@ import TestPage from "../pages/TestPage";
 import { RouteErrorFallback } from "../error-boundary/ErrorBoundary";
 import ProductDetails from "../pages/ProductDetails";
 import NotFound from "../pages/NotFound";
+import OrderConfirmation from "../pages/OrderConfirmation";
 import RequireAuth from "./RequireAuth";
 
 
@@ -27,6 +28,14 @@ export const router = createBrowserRouter([
       { path: "signin", element: <Signin /> },
       { path: "signup", element: <Signup /> },
       { path: "cart", element: <Cart /> },
+      {
+        path: "orders/:orderId",
+        element: (
+          <RequireAuth>
+            <OrderConfirmation />
+          </RequireAuth>
+        ),
+      },
       {
         path: "profile",
         element: (

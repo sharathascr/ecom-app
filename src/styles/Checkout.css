@@ -60,6 +60,42 @@
   font-size: 0.84rem;
 }
 
+.summary-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.payment-section {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+}
+
+.payment-section h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.stripe-payment-form {
+  display: grid;
+  gap: 14px;
+}
+
+.reservation-note,
+.payment-error {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.reservation-note {
+  color: var(--muted);
+}
+
+.payment-error {
+  color: #a12727;
+}
+
 .continue-shopping {
   display: block;
   margin-top: 15px;

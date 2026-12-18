@@ -1,22 +1,42 @@
 import bcrypt from "bcrypt";
+import { Buffer } from "node:buffer";
 import mongoose from "mongoose";
 import process from "node:process";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import Cart from "../src/models/Cart.js";
+import Order from "../src/models/Order.js";
 import Product from "../src/models/Product.js";
 import User from "../src/models/User.js";
+import orderService from "../src/services/orderService.js";
+
+const { stripeMock } = vi.hoisted(() => ({
+  stripeMock: {
+    paymentIntents: {
+      create: vi.fn(),
+      retrieve: vi.fn(),
+      cancel: vi.fn(),
+    },
+    webhooks: { constructEvent: vi.fn() },
+  },
+}));
+
+vi.mock("../src/config/stripe.js", () => ({
+  getStripeClient: () => stripeMock,
+}));
 
 process.env.NODE_ENV = "test";
 process.env.JWT_ACCESS_SECRET = "test-access-secret-that-is-long-enough-123456";
 process.env.JWT_REFRESH_SECRET = "test-refresh-secret-that-is-long-enough-123456";
+process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_secret";
 
 const app = createApp();
 let mongo;
 let adminToken;
 let customerToken;
+let customer;
 let product;
 
 async function register(email = "customer@example.com") {
@@ -41,12 +61,32 @@ async function createProduct(overrides = {}) {
 }
 
 beforeAll(async () => {
-  mongo = await MongoMemoryServer.create({ binary: { version: "7.0.14" } });
+  mongo = await MongoMemoryReplSet.create({
+    binary: { version: "7.0.14" },
+    replSet: { count: 1 },
+  });
   await mongoose.connect(mongo.getUri());
 });
 
 beforeEach(async () => {
-  await Promise.all([Cart.deleteMany({}), Product.deleteMany({}), User.deleteMany({})]);
+  await Promise.all([Cart.deleteMany({}), Order.deleteMany({}), Product.deleteMany({}), User.deleteMany({})]);
+  stripeMock.paymentIntents.create.mockReset().mockResolvedValue({
+    id: "pi_test_order",
+    client_secret: "pi_test_order_secret",
+    status: "requires_payment_method",
+  });
+  stripeMock.paymentIntents.retrieve.mockReset().mockResolvedValue({
+    id: "pi_test_order",
+    client_secret: "pi_test_order_secret",
+    status: "requires_payment_method",
+    metadata: {},
+  });
+  stripeMock.paymentIntents.cancel.mockReset().mockResolvedValue({
+    id: "pi_test_order",
+    status: "canceled",
+    metadata: {},
+  });
+  stripeMock.webhooks.constructEvent.mockReset();
 
   const admin = await User.create({
     name: "Test Admin",
@@ -54,7 +94,7 @@ beforeEach(async () => {
     passwordHash: await bcrypt.hash("AdminPass123", 4),
     role: "admin",
   });
-  const customer = await User.create({
+  customer = await User.create({
     name: "Test Customer",
     email: "stored-customer@example.com",
     passwordHash: await bcrypt.hash("CustomerPass123", 4),
@@ -172,6 +212,26 @@ describe("products", () => {
     expect(response.body.meta).toMatchObject({ page: 1, limit: 1, total: 1, totalPages: 1 });
   });
 
+  it("filters and sorts catalog items by their discounted price", async () => {
+    const discounted = await createProduct({
+      name: "Discounted Speaker",
+      price: 200,
+      discountPercentage: 50,
+    });
+    await createProduct({
+      name: "Regular Speaker",
+      price: 105,
+      discountPercentage: 0,
+    });
+
+    const response = await request(app).get("/api/v1/products")
+      .query({ minPrice: 100, maxPrice: 100, sortBy: "price", order: "asc" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0]._id).toBe(String(discounted._id));
+  });
+
   it("includes imported products without an active flag", async () => {
     const imported = await Product.collection.insertOne({
       name: "Imported Product",
@@ -228,6 +288,180 @@ describe("products", () => {
 });
 
 describe("customer cart", () => {
+  it("keeps imported products without an active flag visible in the cart", async () => {
+    const imported = await Product.collection.insertOne({
+      name: "Imported Cart Product",
+      category: "Imported",
+      price: 25,
+      stock: 3,
+      discountPercentage: 0,
+    });
+
+    const response = await request(app).post("/api/v1/cart/items")
+      .set("Authorization", `Bearer ${customerToken}`)
+      .send({ productId: String(imported.insertedId), quantity: 1 });
+    expect(response.status).toBe(200);
+    expect(response.body.data.items).toHaveLength(1);
+    expect(response.body.data.items[0].product.name).toBe("Imported Cart Product");
+  });
+
+    describe("Stripe checkout", () => {
+      async function addItemToCart(quantity = 2) {
+        await request(app).post("/api/v1/cart/items")
+          .set("Authorization", `Bearer ${customerToken}`)
+          .send({ productId: product.id, quantity })
+          .expect(200);
+      }
+
+      async function createCheckout(checkoutKey = "f15f97cc-3a4d-45d0-b71d-10b4d15b7232") {
+        return request(app).post("/api/v1/orders/checkout")
+          .set("Authorization", `Bearer ${customerToken}`)
+          .send({ checkoutKey });
+      }
+
+      it("requires authentication and a valid idempotency key", async () => {
+        const unauthorized = await request(app).post("/api/v1/orders/checkout")
+          .send({ checkoutKey: "f15f97cc-3a4d-45d0-b71d-10b4d15b7232" });
+        expect(unauthorized.status).toBe(401);
+
+        const invalid = await createCheckout("not-a-uuid");
+        expect(invalid.status).toBe(422);
+      });
+
+      it("reserves stock, snapshots discounted USD prices, and reuses an active checkout", async () => {
+        await addItemToCart(2);
+        const checkoutKey = "f15f97cc-3a4d-45d0-b71d-10b4d15b7232";
+        const response = await createCheckout(checkoutKey);
+
+        expect(response.status).toBe(201);
+        expect(response.body.data.order).toMatchObject({
+          amount: 18000,
+          currency: "USD",
+          status: "pending",
+          items: [{ name: "Test Headphones", quantity: 2, unitAmount: 9000 }],
+        });
+        expect(response.body.data.clientSecret).toBe("pi_test_order_secret");
+        expect((await Product.findById(product.id)).stock).toBe(3);
+        expect(stripeMock.paymentIntents.create).toHaveBeenCalledWith(
+          expect.objectContaining({ amount: 18000, currency: "usd" }),
+          expect.objectContaining({ idempotencyKey: `order:${response.body.data.order.id}` }),
+        );
+
+        const repeated = await createCheckout("bd89b4ae-b05f-4f4f-909d-ddf41fb5670f");
+        expect(repeated.status).toBe(201);
+        expect(repeated.body.data.order.id).toBe(response.body.data.order.id);
+        expect(stripeMock.paymentIntents.create).toHaveBeenCalledTimes(1);
+        expect((await Product.findById(product.id)).stock).toBe(3);
+      });
+
+      it("confirms successful payments idempotently from verified Stripe webhooks", async () => {
+        await addItemToCart();
+        const response = await createCheckout();
+        const orderId = response.body.data.order.id;
+        const event = {
+          type: "payment_intent.succeeded",
+          data: {
+            object: {
+              id: "pi_test_order",
+              amount: 18000,
+              amount_received: 18000,
+              currency: "usd",
+              metadata: { orderId },
+            },
+          },
+        };
+        stripeMock.webhooks.constructEvent.mockReturnValue(event);
+
+        const webhook = () => request(app).post("/api/v1/orders/webhook")
+          .set("Content-Type", "application/json")
+          .set("stripe-signature", "test-signature")
+          .send(Buffer.from("{}"));
+        expect((await webhook()).status).toBe(200);
+        expect((await webhook()).status).toBe(200);
+
+        const order = await request(app).get(`/api/v1/orders/${orderId}`)
+          .set("Authorization", `Bearer ${customerToken}`);
+        expect(order.body.data.status).toBe("confirmed");
+        const anotherUser = await request(app).get(`/api/v1/orders/${orderId}`)
+          .set("Authorization", `Bearer ${adminToken}`);
+        expect(anotherUser.status).toBe(404);
+        expect((await Product.findById(product.id)).stock).toBe(3);
+        const cart = await request(app).get("/api/v1/cart")
+          .set("Authorization", `Bearer ${customerToken}`);
+        expect(cart.body.data.itemCount).toBe(0);
+      });
+
+      it("flags a late successful payment for manual review and releases inventory once", async () => {
+        await addItemToCart();
+        const response = await createCheckout();
+        const orderId = response.body.data.order.id;
+        await Order.updateOne({ _id: orderId }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+
+        await orderService.handleStripeEvent({
+          type: "payment_intent.succeeded",
+          data: {
+            object: {
+              id: "pi_test_order",
+              amount: 18000,
+              amount_received: 18000,
+              currency: "usd",
+              metadata: { orderId },
+            },
+          },
+        });
+        await orderService.handleStripeEvent({
+          type: "payment_intent.succeeded",
+          data: {
+            object: {
+              id: "pi_test_order",
+              amount: 18000,
+              amount_received: 18000,
+              currency: "usd",
+              metadata: { orderId },
+            },
+          },
+        });
+
+        const order = await request(app).get(`/api/v1/orders/${orderId}`)
+          .set("Authorization", `Bearer ${customerToken}`);
+        expect(order.body.data).toMatchObject({
+          status: "cancelled",
+          paymentException: "manual_review",
+        });
+        expect((await Product.findById(product.id)).stock).toBe(5);
+        const retry = await createCheckout("5f91502d-21c9-420f-a00a-3ca10f100a50");
+        expect(retry.status).toBe(409);
+      });
+
+      it("expires unpaid checkouts and restores reserved inventory only once", async () => {
+        await addItemToCart();
+        const response = await createCheckout();
+        const orderId = response.body.data.order.id;
+        await Order.updateOne({ _id: orderId }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+
+        await orderService.expirePendingCheckouts();
+        await orderService.expirePendingCheckouts();
+
+        const order = await request(app).get(`/api/v1/orders/${orderId}`)
+          .set("Authorization", `Bearer ${customerToken}`);
+        expect(order.body.data.status).toBe("cancelled");
+        expect((await Product.findById(product.id)).stock).toBe(5);
+        expect(stripeMock.paymentIntents.cancel).toHaveBeenCalledTimes(1);
+      });
+
+      it("rejects invalid webhook signatures", async () => {
+        stripeMock.webhooks.constructEvent.mockImplementation(() => {
+          throw new Error("signature mismatch");
+        });
+
+        const response = await request(app).post("/api/v1/orders/webhook")
+          .set("Content-Type", "application/json")
+          .set("stripe-signature", "invalid")
+          .send(Buffer.from("{}"));
+        expect(response.status).toBe(400);
+      });
+    });
+
   it("adds items using database prices and supports quantity changes/removal/clear", async () => {
     const add = await request(app).post("/api/v1/cart/items")
       .set("Authorization", `Bearer ${customerToken}`)

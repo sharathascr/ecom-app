@@ -19,6 +19,8 @@ export function getEnv() {
     mongoUri: process.env.MONGO_URI || process.env.MONGODB_CONNECTION_URL,
     jwtAccessSecret: process.env.JWT_ACCESS_SECRET,
     jwtRefreshSecret: process.env.JWT_REFRESH_SECRET,
+    stripeSecretKey: process.env.STRIPE_SECRET_KEY,
+    stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
     clientUrl: process.env.CLIENT_URL || "http://localhost:5173",
     seedAdminEmail: process.env.SEED_ADMIN_EMAIL,
     seedAdminPassword: process.env.SEED_ADMIN_PASSWORD,
@@ -38,6 +40,9 @@ export function validateEnv() {
   }
   if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
     missing.push("PORT (integer between 1 and 65535)");
+  }
+  if (Boolean(env.stripeSecretKey) !== Boolean(env.stripeWebhookSecret)) {
+    missing.push("STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET must be configured together");
   }
 
   if (missing.length) {

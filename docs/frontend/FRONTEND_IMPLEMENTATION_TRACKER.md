@@ -1,5 +1,7 @@
 # Frontend Implementation Tracker
 
+> Historical tracker snapshot. Its task statuses and implementation notes predate the current React/API integration. Refer to [`PROJECT_COMPLETION_AUDIT.md`](../../PROJECT_COMPLETION_AUDIT.md) for audited status.
+
 ## Status policy
 
 Allowed task statuses: **Not Started**, **In Progress**, **Code Complete**, **Testing**, **Passed**, **Blocked**.

@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 import ProductsGrid from "../components/ProductsGrid";
 import useFetch from "../custom-hooks/useFetch";
 import Sidebar from "../components/Sidebar";
@@ -7,45 +8,31 @@ import Shimmer from "../components/Shimmer";
 import productService from "../services/productService";
 
 const PRODUCTS_PER_PAGE = 12;
-const fetchFirstProductPage = () => productService.getProducts({
-  page: 1,
-  limit: PRODUCTS_PER_PAGE,
-});
 
 function Home() {
-  const { data: firstPage, loading, error } = useFetch(fetchFirstProductPage);
-  const [additionalProducts, setAdditionalProducts] = useState([]);
-  const [page, setPage] = useState(1);
-  const [hasMoreAfterLoad, setHasMoreAfterLoad] = useState(null);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [loadMoreError, setLoadMoreError] = useState(null);
-  const loadingMoreRef = useRef(false);
+  const filters = useSelector((state) => state.filter);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
 
-  const products = [...(firstPage?.products || []), ...additionalProducts];
-  const hasMore = hasMoreAfterLoad ?? firstPage?.hasMore ?? false;
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchInput.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
-  const loadMore = useCallback(async () => {
-    if (!firstPage || loading || !hasMore || loadingMoreRef.current) return;
-    loadingMoreRef.current = true;
-    setLoadingMore(true);
-    setLoadMoreError(null);
+  const query = useMemo(
+    () => ({
+      search,
+      category: filters.category,
+      minPrice: Number(filters.minPrice),
+      maxPrice: Number(filters.maxPrice),
+      sortBy: filters.sortByPrice ? "price" : "createdAt",
+      order: filters.sortByPrice || "desc",
+    }),
+    [filters.category, filters.maxPrice, filters.minPrice, filters.sortByPrice, search],
+  );
+  const queryKey = JSON.stringify(query);
 
-    try {
-      const requestedPage = page + 1;
-      const result = await productService.getProducts({
-        page: requestedPage,
-        limit: PRODUCTS_PER_PAGE,
-      });
-      setAdditionalProducts((current) => [...current, ...result.products]);
-      setPage(requestedPage);
-      setHasMoreAfterLoad(result.hasMore);
-    } catch (requestError) {
-      setLoadMoreError(requestError);
-    } finally {
-      loadingMoreRef.current = false;
-      setLoadingMore(false);
-    }
-  }, [firstPage, hasMore, loading, page]);
+  const { data: categories } = useFetch(productService.getCategories);
 
   return (
     <div className="home-container">
@@ -62,25 +49,81 @@ function Home() {
           <span className="hero-disc" />
         </div>
       </section>
-      {loading && <Shimmer />}
-      {error && (
-        <div className="catalog-error" role="alert">
-          <p>We couldn&apos;t load the catalog. Check the API connection and backend configuration.</p>
-          <span>{error.message}</span>
-        </div>
-      )}
-      {!loading && !error && (
-        <div className="main-section" id="catalog">
-          <Sidebar categories={[...new Set(products.map((product) => product.category))].sort()} />
-          <ProductsGrid
-            products={products}
-            hasMore={hasMore}
-            loadingMore={loadingMore}
-            loadMore={loadMore}
-            loadMoreError={loadMoreError}
-          />
-        </div>
-      )}
+      <CatalogResults
+        key={queryKey}
+        query={query}
+        categories={categories || []}
+        searchInput={searchInput}
+        onSearchInputChange={setSearchInput}
+      />
+    </div>
+  );
+}
+
+function CatalogResults({ query, categories, searchInput, onSearchInputChange }) {
+  const fetchFirstProductPage = useCallback(
+    () => productService.getProducts({ ...query, page: 1, limit: PRODUCTS_PER_PAGE }),
+    [query],
+  );
+  const { data: firstPage, loading, error } = useFetch(fetchFirstProductPage);
+  const [additionalProducts, setAdditionalProducts] = useState([]);
+  const [page, setPage] = useState(1);
+  const [hasMoreAfterLoad, setHasMoreAfterLoad] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(null);
+  const loadingMoreRef = useRef(false);
+
+  const hasMore = hasMoreAfterLoad ?? firstPage?.hasMore ?? false;
+
+  const loadMore = useCallback(async () => {
+    if (!firstPage || loading || !hasMore || loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    setLoadMoreError(null);
+
+    try {
+      const requestedPage = page + 1;
+      const result = await productService.getProducts({
+        ...query,
+        page: requestedPage,
+        limit: PRODUCTS_PER_PAGE,
+      });
+      setAdditionalProducts((current) => [...current, ...result.products]);
+      setPage(requestedPage);
+      setHasMoreAfterLoad(result.hasMore);
+    } catch (requestError) {
+      setLoadMoreError(requestError);
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [firstPage, hasMore, loading, page, query]);
+
+  if (loading) return <Shimmer />;
+  if (error) {
+    return (
+      <div className="catalog-error" role="alert">
+        <p>We couldn&apos;t load the catalog. Check the API connection and backend configuration.</p>
+        <span>{error.message}</span>
+      </div>
+    );
+  }
+
+  const products = [...(firstPage?.products || []), ...additionalProducts];
+
+  return (
+    <div className="main-section" id="catalog">
+      <Sidebar categories={categories} />
+      <ProductsGrid
+        products={products}
+        hasMore={hasMore}
+        totalItems={firstPage?.total ?? products.length}
+        loadingMore={loadingMore}
+        loadMore={loadMore}
+        loadMoreError={loadMoreError}
+        searchInput={searchInput}
+        onSearchInputChange={onSearchInputChange}
+      />
     </div>
   );
 }

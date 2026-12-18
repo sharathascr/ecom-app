@@ -7,12 +7,12 @@ Define how the frontend backlog will be verified without requiring a running Exp
 ## Current test capability
 
 - [`package.json`](../../package.json) has no `test` script.
-- No Jest, Vitest, React Testing Library, jsdom, or browser-test configuration is present.
+- No frontend test runner, React Testing Library, jsdom, or browser-test configuration is present. The backend has a separate Vitest/Supertest suite.
 - [`test.js`](../../test.js) is an unfinished practice function, not an application test.
 - [`react-assessment-test.md`](../../react-assessment-test.md) is a React quiz, not an executable test suite.
-- `npm run lint` currently fails on unused variables in [`AppNavbar.jsx`](../../src/components/AppNavbar.jsx) and [`test.js`](../../test.js), and reports a React Hook Form `watch()` compatibility warning in [`Signup.jsx`](../../src/pages/Signup.jsx).
+- The root `npm run lint` and `npm run build` have been verified. See [`PROJECT_COMPLETION_AUDIT.md`](../../PROJECT_COMPLETION_AUDIT.md) for current results.
 
-**No executable test scripts or test dependencies were added in this documentation-only step.** The app's current testing framework is therefore “none configured”; marking scenarios Passed would be inaccurate.
+The frontend testing framework is still “none configured”; marking frontend scenarios Passed without a runner would be inaccurate.
 
 ## Recommended framework
 
@@ -20,7 +20,7 @@ Because this app is built with Vite and has no existing runner, **Vitest + React
 
 These are new dependencies and should be added only after approval of FE-034. They are necessary for the requested React component, form, router, accessibility, and interaction tests; Node's built-in test runner alone cannot render React components in a browser-like DOM.
 
-API tests should mock the service/Axios boundary with deterministic responses. MSW is optional; do not add it unless request-level mocking is needed beyond the service mocks. Tests must not require port 7071 or a real backend.
+API tests should mock the `apiClient`/service boundary with deterministic responses. MSW is optional; do not add it unless request-level mocking is needed beyond the service mocks. Tests must not require a fixed local port or a real backend.
 
 ## Test layers
 

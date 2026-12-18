@@ -104,3 +104,11 @@ export const quantitySchema = z.object({
 export const cartProductParamSchema = z.object({
   productId: z.string().trim().min(1).max(64),
 });
+
+export const checkoutSchema = z.object({
+  checkoutKey: z.uuid(),
+});
+
+export const orderIdSchema = z.object({
+  orderId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid order identifier"),
+});

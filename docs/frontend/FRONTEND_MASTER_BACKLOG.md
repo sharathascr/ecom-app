@@ -1,5 +1,7 @@
 # Frontend Master Backlog
 
+> Historical pre-integration backlog. The app now has a real Express/MongoDB API and several frontend flows have been implemented since this backlog was written. Use the current [`PROJECT_COMPLETION_AUDIT.md`](../../PROJECT_COMPLETION_AUDIT.md) as the source of truth; task statuses and baseline notes below are not current.
+
 ## Scope and baseline
 
 This backlog is based on the current working tree audit. It covers frontend work and mock-data behavior only; it does not implement Express, MongoDB, real authentication, or payment processing.

@@ -18,14 +18,34 @@ function productIdQuery(id) {
   return { legacyId: String(id) };
 }
 
+function discountedPriceExpression() {
+  return {
+    $multiply: [
+      "$price",
+      {
+        $subtract: [
+          1,
+          { $divide: [{ $ifNull: ["$discountPercentage", 0] }, 100] },
+        ],
+      },
+    ],
+  };
+}
+
 const productService = {
   async list(query) {
     const filter = { active: { $ne: false } };
     if (query.category) filter.category = new RegExp(`^${escapeRegex(query.category)}$`, "i");
     if (query.minPrice !== undefined || query.maxPrice !== undefined) {
-      filter.price = {};
-      if (query.minPrice !== undefined) filter.price.$gte = query.minPrice;
-      if (query.maxPrice !== undefined) filter.price.$lte = query.maxPrice;
+      const discountedPrice = discountedPriceExpression();
+      const priceConstraints = [];
+      if (query.minPrice !== undefined) {
+        priceConstraints.push({ $gte: [discountedPrice, query.minPrice] });
+      }
+      if (query.maxPrice !== undefined) {
+        priceConstraints.push({ $lte: [discountedPrice, query.maxPrice] });
+      }
+      filter.$expr = { $and: priceConstraints };
     }
     if (query.search) {
       const pattern = new RegExp(escapeRegex(query.search), "i");
@@ -39,11 +59,20 @@ const productService = {
 
     const skip = (query.page - 1) * query.limit;
     const [products, total] = await Promise.all([
-      Product.find(filter)
-        .sort({ [query.sortBy]: query.order === "asc" ? 1 : -1, _id: 1 })
-        .skip(skip)
-        .limit(query.limit)
-        .lean(),
+      Product.aggregate([
+        { $match: filter },
+        { $addFields: { _catalogPrice: discountedPriceExpression() } },
+        {
+          $sort: {
+            [query.sortBy === "price" ? "_catalogPrice" : query.sortBy]:
+              query.order === "asc" ? 1 : -1,
+            _id: 1,
+          },
+        },
+        { $skip: skip },
+        { $limit: query.limit },
+        { $project: { _catalogPrice: 0 } },
+      ]),
       Product.countDocuments(filter),
     ]);
 

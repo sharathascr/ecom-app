@@ -8,10 +8,12 @@ import swaggerUi from "swagger-ui-express";
 import openapi from "./openapi.js";
 import authRoutes from "./routes/authRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
+import orderRoutes from "./routes/orderRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { getEnv } from "./config/env.js";
 import AppError from "./utils/AppError.js";
+import { stripeWebhook } from "./controllers/orderController.js";
 
 export function createApp() {
   const app = express();
@@ -28,14 +30,13 @@ export function createApp() {
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }));
-  app.use(express.json({ limit: "100kb" }));
-  app.use(express.urlencoded({ extended: false, limit: "100kb" }));
   app.use(morgan(nodeEnv === "production" ? "combined" : "dev"));
   app.use("/api", rateLimit({
     windowMs: 60 * 1000,
     limit: 120,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+    skip: (req) => req.originalUrl === "/api/v1/orders/webhook",
     handler(req, res) {
       return res.status(429).json({
         success: false,
@@ -44,6 +45,13 @@ export function createApp() {
       });
     },
   }));
+  app.post(
+    "/api/v1/orders/webhook",
+    express.raw({ type: "application/json", limit: "100kb" }),
+    stripeWebhook,
+  );
+  app.use(express.json({ limit: "100kb" }));
+  app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 
   app.get("/api/v1/health", (req, res) => {
     return res.status(200).json({
@@ -55,6 +63,7 @@ export function createApp() {
   app.use("/api/v1/auth", authRoutes);
   app.use("/api/v1/products", productRoutes);
   app.use("/api/v1/cart", cartRoutes);
+  app.use("/api/v1/orders", orderRoutes);
   app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openapi));
   app.get("/api/openapi.json", (req, res) => res.json(openapi));
 

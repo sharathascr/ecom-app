@@ -1,5 +1,7 @@
 # Frontend Regression Checklist
 
+> This checklist contains proposed scenarios, including wishlist and checkout flows that are not implemented. Current feature status is documented in [`PROJECT_COMPLETION_AUDIT.md`](../../PROJECT_COMPLETION_AUDIT.md). The baseline notes below are retained as historical audit context only.
+
 Run the relevant checks after each task, then run the full checklist before frontend completion. Detailed case IDs and test data are in [`FRONTEND_TEST_CASES.md`](./FRONTEND_TEST_CASES.md); task dependencies are in [`FRONTEND_MASTER_BACKLOG.md`](./FRONTEND_MASTER_BACKLOG.md).
 
 ## Navigation and app shell
@@ -78,7 +80,5 @@ Run the relevant checks after each task, then run the full checklist before fron
 
 ## Current baseline blockers
 
-- `npm run lint` currently fails due to unused variables in [`AppNavbar.jsx`](../../src/components/AppNavbar.jsx) and [`test.js`](../../test.js); it also warns about `watch()` use in [`Signup.jsx`](../../src/pages/Signup.jsx).
-- No test runner or automated test script is configured.
-- The frontend expects a local API at port 7071, while [`backend/server.js`](../../backend/server.js) only returns a greeting on port 3000.
+The historical baseline above is superseded. Current checks and remaining gaps are recorded in [`PROJECT_COMPLETION_AUDIT.md`](../../PROJECT_COMPLETION_AUDIT.md).
 

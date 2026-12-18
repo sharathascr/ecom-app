@@ -39,7 +39,7 @@ export default {
   info: {
     title: "Ecommerce API",
     version: "1.0.0",
-    description: "API for user authentication, product catalog and customer carts.",
+    description: "API for authentication, product catalog, customer carts, and Stripe checkout.",
   },
   servers: [{ url: "/api/v1" }],
   components: {
@@ -91,6 +91,40 @@ export default {
     "/cart/items/{productId}": {
       patch: { summary: "Set cart item quantity", security: bearer, parameters: [{ in: "path", name: "productId", required: true, schema: { type: "string" } }], responses: { 200: response("Updated cart"), 409: errorResponse } },
       delete: { summary: "Remove cart item", security: bearer, parameters: [{ in: "path", name: "productId", required: true, schema: { type: "string" } }], responses: { 200: response("Updated cart"), 404: errorResponse } },
+    },
+    "/orders/checkout": {
+      post: {
+        summary: "Reserve inventory and create a Stripe PaymentIntent",
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["checkoutKey"],
+                properties: { checkoutKey: { type: "string", format: "uuid" } },
+              },
+            },
+          },
+        },
+        responses: { 201: response("Checkout session"), 409: errorResponse, 401: errorResponse },
+      },
+    },
+    "/orders/{orderId}": {
+      get: {
+        summary: "Get the authenticated user's order",
+        security: bearer,
+        parameters: [{ in: "path", name: "orderId", required: true, schema: { type: "string" } }],
+        responses: { 200: response("Order"), 404: errorResponse, 401: errorResponse },
+      },
+    },
+    "/orders/webhook": {
+      post: {
+        summary: "Receive a signed Stripe event",
+        description: "Requires Stripe-Signature verification over the unparsed request body.",
+        responses: { 200: { description: "Event accepted" }, 400: errorResponse },
+      },
     },
   },
 };

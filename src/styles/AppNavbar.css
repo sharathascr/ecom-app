@@ -1,26 +1,149 @@
-.navbar {
-  display: flex;
-  justify-content: space-between;
-  padding: 20px 0;
-  background-color: #f8f9fa;
-}
-.nav-links {
-  display: flex;
-  gap: 20px;
-  text-decoration: none;
+.app-navbar {
+  width: min(1280px, calc(100% - 48px));
+  margin: 0 auto;
 }
 
-.nav-links * {
+.navbar {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.app-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 850;
+  letter-spacing: -0.06em;
   text-decoration: none;
-  color: #007bff;
-  font-weight: bold;
+  white-space: nowrap;
 }
-.nav-links *:hover {
-  color: #0056b3;
+
+.logo-mark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--brand);
+  font-size: 1rem;
+  letter-spacing: 0;
 }
-.nav-links .active {
-  color: #0056b3;
+
+.logo-accent {
+  color: var(--brand);
 }
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.5vw, 32px);
+}
+
+.nav-links a,
 .logout-btn {
-  color: red !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  padding: 8px 0;
+  color: #53606a;
+  background: transparent;
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.nav-links a:hover,
+.nav-links a.active,
+.logout-btn:hover {
+  color: var(--brand);
+}
+
+.nav-links .nav-signup {
+  border-radius: 999px;
+  padding: 10px 17px;
+  color: #fff;
+  background: var(--brand);
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.nav-links .nav-signup:hover {
+  transform: translateY(-1px);
+  color: #fff;
+  background: var(--brand-dark);
+}
+
+.cart-icon {
+  font-size: 1.1rem;
+}
+
+.cart-icon-section {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cart-count-badge {
+  display: grid;
+  min-width: 17px;
+  height: 17px;
+  place-items: center;
+  border-radius: 999px;
+  padding: 0 4px;
+  color: #fff;
+  background: var(--brand);
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+@media (max-width: 600px) {
+  .app-navbar {
+    width: calc(100% - 32px);
+  }
+
+  .navbar {
+    min-height: 66px;
+    gap: 10px;
+  }
+
+  .app-logo {
+    gap: 7px;
+    font-size: 0.98rem;
+  }
+
+  .logo-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .nav-links {
+    gap: 12px;
+  }
+
+  .nav-links a,
+  .logout-btn {
+    font-size: 0.78rem;
+  }
+
+  .nav-links .nav-signup {
+    padding: 8px 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-logo > span:last-child {
+    display: none;
+  }
+
+  .nav-links {
+    gap: 10px;
+  }
 }

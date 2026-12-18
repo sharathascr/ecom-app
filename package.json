@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "mock:api": "json-server --watch db.json --port 7071",
+    "dev:full": "concurrently \"npm run dev --prefix backend\" \"npm run dev\"",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",
     "axios": "^1.22.0",
+    "dotenv": "^18.0.10",
     "express": "^5.2.1",
     "json-server": "^1.0.0-beta.15",
     "mongoose": "^9.6.2",
@@ -29,6 +32,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "concurrently": "^10.1.0",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",

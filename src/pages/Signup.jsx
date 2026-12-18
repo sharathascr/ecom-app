@@ -1,146 +1,157 @@
-import { useForm } from "react-hook-form";
-import "../styles/Signup.css";
-import { FaEye } from "react-icons/fa";
-import { FaEyeSlash } from "react-icons/fa";
 import { useState } from "react";
-import axios from "axios";
-import { v4 as uuidv4 } from "uuid";
+import { useForm } from "react-hook-form";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { Link, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { toast } from "react-toastify";
+import authService from "../services/authService";
+import { setLogin } from "../store/slices/AuthSlice";
+import "../styles/Auth.css";
 
 function Signup() {
   const {
     register,
     handleSubmit,
+    getValues,
     setError,
     reset,
-    getValues,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm({ mode: "onTouched" });
   const [passwordShow, setPasswordShow] = useState(false);
-  const [cfmpasswordShow, setCfmPasswordShow] = useState(false);
+  const [confirmPasswordShow, setConfirmPasswordShow] = useState(false);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
   const handleFormSubmit = async (data) => {
     try {
-      const response = await axios.get("http://localhost:7071/users", {
-        params: { email: data.email },
-      });
-      if (response.data.length > 0) {
+      const user = await authService.signup(data);
+      dispatch(setLogin({ user }));
+      reset();
+      toast.success("Your account is ready.");
+      navigate("/");
+    } catch (error) {
+      if (error.status === 409) {
         setError("email", {
-          type: "manual",
+          type: "server",
           message: "This email is already registered",
         });
       } else {
-        const response = await axios.post("http://localhost:7071/users", {
-          id: uuidv4(),
-          username: data.username,
-          email: data.email,
-          password: data.password,
-        });
-        if (response.status === 201) {
-          alert("user registrated successfully");
-          reset();
+        for (const fieldError of error.errors || []) {
+          const field = fieldError.field?.split(".")[0];
+          if (["name", "email", "password", "confirmPassword"].includes(field)) {
+            setError(field, { type: "server", message: fieldError.message });
+          }
         }
       }
-    } catch (err) {
-      console.log("Could not check whether the email is registered: ", err);
-      setError("email", {
-        type: "server",
-        message: "Could not checj email. Please try again.",
-      });
+      toast.error(error.message || "Unable to create your account.");
     }
   };
+
   return (
-    <div className="signup-container">
-      <h2>Sign Up</h2>
-      <form onSubmit={handleSubmit(handleFormSubmit)} noValidate>
-        <label htmlFor="name">Name:</label>
-        <input
-          type="text"
-          id="name"
-          placeholder="Name"
-          {...register("name", {
-            required: { value: true, message: "Name is required" },
-            minLength: {
-              value: 2,
-              message: "Name must be at least 2 characters",
-            },
-          })}
-        />
-        {errors.name && <p className="form-error">{errors.name.message}</p>}
-        <label htmlFor="email">Email:</label>
-        <input
-          type="email"
-          id="email"
-          placeholder="Email"
-          {...register("email", {
-            required: { value: true, message: "Email is required" },
-            pattern: {
-              value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-              message: "Invalid email address",
-            },
-          })}
-        />
-        {errors.email && <p className="form-error">{errors.email.message}</p>}
-        <label htmlFor="password">Password:</label>
-        <div className="password-field">
+    <section className="auth-page">
+      <div className="signup-container auth-card">
+        <p className="auth-eyebrow">JOIN THE STORE</p>
+        <h1>Create your account</h1>
+        <p className="auth-intro">Save your cart and make checkout easier.</p>
+        <form onSubmit={handleSubmit(handleFormSubmit)} noValidate>
+          <label htmlFor="name">Name</label>
           <input
-            type={passwordShow ? "text" : "password"}
-            id="password"
-            placeholder="Password"
-            {...register("password", {
-              required: { value: true, message: "Password is required" },
-              minLength: {
-                value: 6,
-                message: "Password must be at least 6 characters",
-              },
-              maxLength: {
-                value: 100,
-                message: "Password must not exceed 100 characters",
-              },
+            type="text"
+            id="name"
+            autoComplete="name"
+            placeholder="Your name"
+            aria-invalid={Boolean(errors.name)}
+            {...register("name", {
+              required: "Name is required",
+              minLength: { value: 2, message: "Name must be at least 2 characters" },
+              maxLength: { value: 100, message: "Name must be under 100 characters" },
+            })}
+          />
+          {errors.name && <p className="form-error">{errors.name.message}</p>}
+
+          <label htmlFor="email">Email address</label>
+          <input
+            type="email"
+            id="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            aria-invalid={Boolean(errors.email)}
+            {...register("email", {
+              required: "Email is required",
               pattern: {
-                value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-                message:
-                  "Password must contain at least one uppercase letter, one lowercase letter, and one digit",
+                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                message: "Enter a valid email address",
               },
             })}
           />
-          <span
-            className="password-icons"
-            onClick={() => setPasswordShow(!passwordShow)}
-          >
-            {!passwordShow ? <FaEye /> : <FaEyeSlash />}
-          </span>
-        </div>
-        {errors.password && (
-          <p className="form-error">{errors.password.message}</p>
-        )}
-        <label htmlFor="confirmPassword">Confirm Password:</label>
-        <div className="password-field">
-          <input
-            type={cfmpasswordShow ? "text" : "password"}
-            id="confirmPassword"
-            placeholder="Confirm Password"
-            {...register("confirmPassword", {
-              required: {
-                value: true,
-                message: "Confirm Password is required",
-              },
-              validate: (value) =>
-                value === getValues("password").value ||
-                "Passwords do not match",
-            })}
-          />
-          <span
-            className="password-icons"
-            onClick={() => setCfmPasswordShow(!cfmpasswordShow)}
-          >
-            {!cfmpasswordShow ? <FaEye /> : <FaEyeSlash />}
-          </span>
-        </div>
-        {errors.confirmPassword && (
-          <p className="form-error">{errors.confirmPassword.message}</p>
-        )}
-        <button type="submit">Sign Up</button>
-      </form>
-    </div>
+          {errors.email && <p className="form-error">{errors.email.message}</p>}
+
+          <label htmlFor="password">Password</label>
+          <div className="password-field">
+            <input
+              type={passwordShow ? "text" : "password"}
+              id="password"
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              aria-invalid={Boolean(errors.password)}
+              {...register("password", {
+                required: "Password is required",
+                minLength: { value: 8, message: "Password must be at least 8 characters" },
+                maxLength: { value: 100, message: "Password must be under 100 characters" },
+                pattern: {
+                  value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+                  message: "Use uppercase and lowercase letters and a number",
+                },
+                deps: "confirmPassword",
+              })}
+            />
+            <button
+              className="password-icons"
+              type="button"
+              aria-label={passwordShow ? "Hide password" : "Show password"}
+              onClick={() => setPasswordShow((visible) => !visible)}
+            >
+              {passwordShow ? <FaEyeSlash /> : <FaEye />}
+            </button>
+          </div>
+          {errors.password && <p className="form-error">{errors.password.message}</p>}
+
+          <label htmlFor="confirmPassword">Confirm password</label>
+          <div className="password-field">
+            <input
+              type={confirmPasswordShow ? "text" : "password"}
+              id="confirmPassword"
+              autoComplete="new-password"
+              placeholder="Re-enter your password"
+              aria-invalid={Boolean(errors.confirmPassword)}
+              {...register("confirmPassword", {
+                required: "Please confirm your password",
+                validate: (value) =>
+                  value === getValues("password") || "Passwords do not match",
+              })}
+            />
+            <button
+              className="password-icons"
+              type="button"
+              aria-label={confirmPasswordShow ? "Hide password" : "Show password"}
+              onClick={() => setConfirmPasswordShow((visible) => !visible)}
+            >
+              {confirmPasswordShow ? <FaEyeSlash /> : <FaEye />}
+            </button>
+          </div>
+          {errors.confirmPassword && (
+            <p className="form-error">{errors.confirmPassword.message}</p>
+          )}
+
+          <button className="auth-submit" type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Creating account..." : "Create account"}
+          </button>
+        </form>
+        <p className="auth-switch">
+          Already have an account? <Link to="/signin">Sign in</Link>
+        </p>
+      </div>
+    </section>
   );
 }
 

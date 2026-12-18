@@ -199,6 +199,52 @@
       "id": "cjetC08VUzs",
       "email": "sharath@gmail.com",
       "password": "Sharath@11"
+    },
+    {
+      "id": "-DKSOsvobWU",
+      "email": "mohan@gmail.com",
+      "password": "Mohan@11"
+    },
+    {
+      "id": "x3AmO0i4ty8",
+      "email": "dilip@gmail.com",
+      "password": "Mohan@11"
+    },
+    {
+      "id": "dX70wJbgvMk",
+      "email": "venk@gmail.com",
+      "password": "Venky@123"
+    },
+    {
+      "id": "9V9O94Gupwo",
+      "email": "damu@gmail.com",
+      "password": "Damu@11"
+    },
+    {
+      "id": "waLPxQwtsUg",
+      "email": "ajith@gmail.com",
+      "password": "Ajith@12"
+    },
+    {
+      "name": "sharath",
+      "email": "sharath@gmail.com",
+      "password": "Sharath@11",
+      "confirmPassword": "Sharath@11",
+      "id": "qMACYsPrG7I"
+    },
+    {
+      "name": "sharath",
+      "email": "sharath@gmail.com",
+      "password": "Sharath@11",
+      "confirmPassword": "Sharath@11",
+      "id": "eAs2VrqonbM"
+    },
+    {
+      "name": "sharath",
+      "email": "sharath@gmail.com",
+      "password": "Sharath@11",
+      "confirmPassword": "Sharath@11",
+      "id": "_Ky_kXixWxA"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"

@@ -1,14 +1,20 @@
 .shimmer-container {
-  width: 70%;
-  margin: 40px auto;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 20px;
+  margin: 40px 0;
 }
+
 .shimmerCard {
-  width: 250px;
-  height: 350px;
-  background-color: #efefef;
-  border-radius: 5px;
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid #edf0ed;
+  border-radius: 19px;
+  background: linear-gradient(100deg, #eef1ed 25%, #f9fbf8 45%, #eef1ed 65%);
+  background-size: 220% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  to { background-position-x: -220%; }
 }

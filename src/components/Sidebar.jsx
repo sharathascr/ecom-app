@@ -4,11 +4,12 @@ import {
   setMinPrice,
   setMaxPrice,
   setSortByPrice,
+  setCategory,
   resetFilters,
 } from "../store/slices/filterSlice";
 
-function Sidebar() {
-  const { minPrice, maxPrice, sortByPrice } = useSelector(
+function Sidebar({ categories = [] }) {
+  const { minPrice, maxPrice, sortByPrice, category } = useSelector(
     (state) => state.filter,
   );
   const dispatch = useDispatch();
@@ -16,8 +17,23 @@ function Sidebar() {
   return (
     <div className="sidebar-container">
       <p className="sidebar-header">Filter</p>
-      <label className="filter-label-header">Price Range(Rupees)</label>
+      <label className="filter-label-header" htmlFor="category-filter">Category</label>
+      <select
+        id="category-filter"
+        className="category-filter"
+        value={category}
+        onChange={(event) => dispatch(setCategory(event.target.value))}
+      >
+        <option value="">All categories</option>
+        {categories.map((categoryName) => (
+          <option value={categoryName} key={categoryName}>{categoryName}</option>
+        ))}
+      </select>
+      <label className="filter-label-header" htmlFor="max-price-range">
+        Price range
+      </label>
       <input
+        id="max-price-range"
         type="range"
         value={maxPrice}
         step={10}
@@ -27,8 +43,9 @@ function Sidebar() {
       />
       <div className="price-range-input-section">
         <div className="price-min-section">
-          <label>Min</label>
+          <label htmlFor="min-price">Min</label>
           <input
+          id="min-price"
             type="number"
             value={minPrice}
             min={0}
@@ -37,8 +54,9 @@ function Sidebar() {
           />
         </div>
         <div className="price-max-section">
-          <label>Max</label>
+          <label htmlFor="max-price">Max</label>
           <input
+          id="max-price"
             type="number"
             value={Number(maxPrice)}
             onChange={(e) => dispatch(setMaxPrice(e.target.value))}
@@ -72,6 +90,7 @@ function Sidebar() {
       </div>
       <button
         className="filter-reset-button"
+        type="button"
         onClick={() => dispatch(resetFilters())}
       >
         Reset

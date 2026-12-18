@@ -1,9 +1,13 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { getAccessToken, getStoredUser } from "../../services/authSession";
 
-const initialState = {
-  user: null,
-  isLoggedIn: false,
-};
+const initialState = (() => {
+  const user = getStoredUser();
+  return {
+    user,
+    isLoggedIn: Boolean(user && getAccessToken()),
+  };
+})();
 
 export const AuthSlice = createSlice({
   name: "auth",

@@ -1,54 +1,110 @@
 .cart-item {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  background: #fff;
+  animation: card-enter 350ms ease both;
 }
 
-.cart-item img {
-  width: 200px;
-  height: 200px;
+.cart-item > img {
+  width: 150px;
+  height: 145px;
+  border-radius: 12px;
+  background: #f0f3ef;
   object-fit: cover;
-  border-radius: 5px;
 }
+
+.cart-item-details {
+  min-width: 0;
+  padding: 4px 2px;
+}
+
 .cart-item-name {
-  font-weight: bold;
-  font-size: 18px;
+  margin: 0 0 6px;
+  font-size: 1.04rem;
+  letter-spacing: -0.025em;
 }
-.cart-item-price {
-  font-weight: bold;
-  color: #007bff;
-}
-.cart-item-original-price {
-  text-decoration: line-through;
-  color: #6c757d;
-}
-.cart-item-quantity {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
+
 .cart-item-description {
   display: -webkit-box;
+  overflow: hidden;
+  max-width: 560px;
+  color: var(--muted);
+  font-size: 0.83rem;
+  line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
 }
+
 .cart-item-price {
   display: flex;
-  gap: 5px;
-  font-weight: bold;
-  margin: 5px 0;
+  align-items: center;
+  gap: 9px;
+  margin: 12px 0;
+  color: var(--brand-dark);
 }
-.cart-item-price > .original-price:not(:only-child) {
-  text-decoration: line-through;
-  color: #7d7474;
+
+.cart-item-price strong {
+  font-size: 1rem;
 }
+
+.cart-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+.quantity-select {
+  min-width: 58px;
+  height: 35px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 8px;
+  background: #fff;
+}
+
 .remove-from-cart-button {
-  padding: 5px 10px;
-  background-color: #dc3545;
-  color: white;
-  border: none;
-  border-radius: 5px;
+  margin-left: auto;
+  border: 0;
+  padding: 7px 9px;
+  color: var(--danger);
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 700;
   cursor: pointer;
-  margin-top: 10px;
+}
+
+.remove-from-cart-button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.remove-from-cart-button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+@media (max-width: 520px) {
+  .cart-item {
+    grid-template-columns: 94px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px;
+  }
+
+  .cart-item > img {
+    width: 94px;
+    height: 105px;
+  }
+
+  .cart-item-actions {
+    flex-wrap: wrap;
+  }
+
+  .remove-from-cart-button {
+    margin-left: 0;
+  }
 }
